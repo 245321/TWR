@@ -533,3 +533,8 @@ textarea:focus {
   -webkit-backdrop-filter: blur(10px);
   margin-top: auto;
 }
+
+.article-content a {
+  color: var(--primary);
+  text-decoration: underline;
+}

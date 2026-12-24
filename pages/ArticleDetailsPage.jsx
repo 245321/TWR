@@ -1,14 +1,32 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useSelector, useDispatch } from 'react-redux';
+import { fetchArticles, deleteArticle } from '../features/articlesSlice';
 import ArticleForm from '../components/ArticleForm';
 import { renderMarkdown } from '../utils/markdown';
 
-export default function ArticleDetailsPage({ articles, onUpdate, onDelete }) {
+export default function ArticleDetailsPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const dispatch = useDispatch();
   const [isEditing, setIsEditing] = useState(false);
 
+  const { items: articles, status } = useSelector((state) => state.articles);
   const article = articles.find((a) => a.id === id);
+
+  useEffect(() => {
+    if (status === 'idle') {
+      dispatch(fetchArticles());
+    }
+  }, [status, dispatch]);
+
+  if (status === 'loading' && !article) {
+    return (
+      <main className="main-layout" style={{ gridTemplateColumns: '1fr' }}>
+        <div className="empty-placeholder">Завантаження публікації...</div>
+      </main>
+    );
+  }
 
   if (!article) {
     return (
@@ -29,14 +47,9 @@ export default function ArticleDetailsPage({ articles, onUpdate, onDelete }) {
     year: 'numeric',
   });
 
-  const handleSave = (updatedData) => {
-    onUpdate(article.id, updatedData);
-    setIsEditing(false);
-  };
-
   const handleDelete = () => {
     if (window.confirm('Ви впевнені, що хочете видалити цю публікацію?')) {
-      onDelete(article.id);
+      dispatch(deleteArticle(article.id));
       navigate('/');
     }
   };
@@ -52,8 +65,7 @@ export default function ArticleDetailsPage({ articles, onUpdate, onDelete }) {
       {isEditing ? (
         <ArticleForm
           editingArticle={article}
-          onSubmit={handleSave}
-          onCancelEdit={() => setIsEditing(false)}
+          onFinishEdit={() => setIsEditing(false)}
         />
       ) : (
         <article className="article-card">

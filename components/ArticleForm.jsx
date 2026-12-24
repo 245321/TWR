@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react';
+import { useDispatch } from 'react-redux';
+import { addArticle, updateArticle } from '../features/articlesSlice';
 import { renderMarkdown } from '../utils/markdown';
 
 const PATTERNS = {
@@ -15,13 +17,13 @@ function parseTags(rawString) {
     .filter((tag) => tag.length > 0);
 }
 
-export default function ArticleForm({ editingArticle, onSubmit, onCancelEdit }) {
+export default function ArticleForm({ editingArticle, onFinishEdit }) {
+  const dispatch = useDispatch();
   const [title, setTitle] = useState('');
   const [tagsInput, setTagsInput] = useState('');
   const [content, setContent] = useState('');
   const [errors, setErrors] = useState({ title: '', tags: '', content: '' });
 
-  // При натисканні "Редагувати" заповнюємо форму даними обраної статті
   useEffect(() => {
     if (editingArticle) {
       setTitle(editingArticle.title);
@@ -36,29 +38,24 @@ export default function ArticleForm({ editingArticle, onSubmit, onCancelEdit }) 
     }
   }, [editingArticle]);
 
-  const validateTitle = (val) => {
-    if (!PATTERNS.title.test(val.trim())) {
-      return 'Заголовок має містити від 5 до 120 символів.';
-    }
-    return '';
-  };
+  const validateTitle = (val) =>
+    !PATTERNS.title.test(val.trim())
+      ? 'Заголовок має містити від 5 до 120 символів.'
+      : '';
 
   const validateTags = (val) => {
     const tags = parseTags(val);
     if (tags.length === 0) return 'Вкажіть хоча б один тег.';
     const invalidTag = tags.find((t) => !PATTERNS.tag.test(t));
-    if (invalidTag) {
-      return `Некоректний тег "${invalidTag}". Дозволені літери, цифри, дефіс (2-20 симв.).`;
-    }
-    return '';
+    return invalidTag
+      ? `Некоректний тег "${invalidTag}". Дозволені літери, цифри, дефіс (2-20 симв.).`
+      : '';
   };
 
-  const validateContent = (val) => {
-    if (val.trim().length < PATTERNS.contentMinLength) {
-      return `Текст має бути довшим за ${PATTERNS.contentMinLength} символів.`;
-    }
-    return '';
-  };
+  const validateContent = (val) =>
+    val.trim().length < PATTERNS.contentMinLength
+      ? `Текст має бути довшим за ${PATTERNS.contentMinLength} символів.`
+      : '';
 
   const handleSubmit = (event) => {
     event.preventDefault();
@@ -69,11 +66,18 @@ export default function ArticleForm({ editingArticle, onSubmit, onCancelEdit }) 
     setErrors({ title: titleErr, tags: tagsErr, content: contentErr });
     if (titleErr || tagsErr || contentErr) return;
 
-    onSubmit({
+    const payload = {
       title,
       tags: parseTags(tagsInput),
       content,
-    });
+    };
+
+    if (editingArticle) {
+      dispatch(updateArticle({ id: editingArticle.id, updatedData: payload }));
+      onFinishEdit?.();
+    } else {
+      dispatch(addArticle(payload));
+    }
 
     setTitle('');
     setTagsInput('');
@@ -89,7 +93,7 @@ export default function ArticleForm({ editingArticle, onSubmit, onCancelEdit }) 
           <button
             type="button"
             className="btn btn-sm btn-ghost"
-            onClick={onCancelEdit}
+            onClick={onFinishEdit}
           >
             Скасувати
           </button>
@@ -108,7 +112,7 @@ export default function ArticleForm({ editingArticle, onSubmit, onCancelEdit }) 
               setTitle(e.target.value);
               setErrors((prev) => ({ ...prev, title: validateTitle(e.target.value) }));
             }}
-            placeholder="Наприклад: Вступ до асинхронного JS"
+            placeholder="Наприклад: Вступ до Redux Toolkit"
             autoComplete="off"
           />
           <span className="error-message">{errors.title}</span>
@@ -125,7 +129,7 @@ export default function ArticleForm({ editingArticle, onSubmit, onCancelEdit }) 
               setTagsInput(e.target.value);
               setErrors((prev) => ({ ...prev, tags: validateTags(e.target.value) }));
             }}
-            placeholder="javascript, web, frontend"
+            placeholder="redux, react, api"
             autoComplete="off"
           />
           <span className="error-message">{errors.tags}</span>

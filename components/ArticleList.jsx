@@ -1,9 +1,20 @@
-import { useState, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import { useSelector, useDispatch } from 'react-redux';
+import { fetchArticles, deleteArticle } from '../features/articlesSlice';
 import ArticleCard from './ArticleCard';
 
-export default function ArticleList({ articles, onEdit, onDelete }) {
+export default function ArticleList({ onEdit, editingId, onDeletedEditing }) {
+  const dispatch = useDispatch();
+  const { items: articles, status, error } = useSelector((state) => state.articles);
+
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTag, setSelectedTag] = useState('');
+
+  useEffect(() => {
+    if (status === 'idle') {
+      dispatch(fetchArticles());
+    }
+  }, [status, dispatch]);
 
   const allTags = useMemo(() => {
     const tagSet = new Set();
@@ -23,6 +34,13 @@ export default function ArticleList({ articles, onEdit, onDelete }) {
     }
     return result;
   }, [articles, searchQuery, selectedTag]);
+
+  const handleDelete = (id) => {
+    if (window.confirm('Ви впевнені, що хочете видалити цю публікацію?')) {
+      dispatch(deleteArticle(id));
+      if (editingId === id) onDeletedEditing?.();
+    }
+  };
 
   return (
     <section className="feed-section">
@@ -60,23 +78,43 @@ export default function ArticleList({ articles, onEdit, onDelete }) {
         <h2>Стрічка публікацій ({filteredList.length})</h2>
       </div>
 
-      <div className="articles-grid">
-        {filteredList.length === 0 ? (
-          <div className="empty-placeholder">
-            Публікацій не знайдено. Створіть нову або змініть фільтри.
-          </div>
-        ) : (
-          filteredList.map((article) => (
-            <ArticleCard
-              key={article.id}
-              article={article}
-              onEdit={onEdit}
-              onDelete={onDelete}
-              onTagClick={(tag) => setSelectedTag(tag)}
-            />
-          ))
-        )}
-      </div>
+      {status === 'loading' && (
+        <div className="empty-placeholder">Завантаження статей із сервера...</div>
+      )}
+
+      {status === 'failed' && (
+        <div className="empty-placeholder" style={{ borderColor: 'var(--danger)', color: 'var(--danger)' }}>
+          <p>Помилка: {error}</p>
+          <button
+            type="button"
+            className="btn btn-sm btn-secondary"
+            style={{ marginTop: '0.75rem' }}
+            onClick={() => dispatch(fetchArticles())}
+          >
+            Спробувати ще раз
+          </button>
+        </div>
+      )}
+
+      {status !== 'loading' && status !== 'failed' && (
+        <div className="articles-grid">
+          {filteredList.length === 0 ? (
+            <div className="empty-placeholder">
+              Публікацій не знайдено. Створіть нову або змініть фільтри.
+            </div>
+          ) : (
+            filteredList.map((article) => (
+              <ArticleCard
+                key={article.id}
+                article={article}
+                onEdit={onEdit}
+                onDelete={handleDelete}
+                onTagClick={(tag) => setSelectedTag(tag)}
+              />
+            ))
+          )}
+        </div>
+      )}
     </section>
   );
 }

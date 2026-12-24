@@ -1,0 +1,25 @@
+{
+  "articles": [
+    {
+      "id": "demo-1",
+      "title": "Redux Toolkit",
+      "content": "# Централізований стан на Redux\n\nПереїзд у **Redux Store**.\n\n## [Redux Toolkit](https://redux-toolkit.js.org/).",
+      "tags": [
+        "redux",
+        "react",
+        "api"
+      ],
+      "createdAt": "2026-12-24T09:00:00.000Z"
+    },
+    {
+      "id": "4aOLn6CcZqA",
+      "title": "уцаапвіва",
+      "content": "чсмипві23пп",
+      "tags": [
+        "24444"
+      ],
+      "createdAt": "2026-12-24T10:54:49.008Z"
+    }
+  ],
+  "$schema": "./node_modules/json-server/schema.json"
+}
